@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { Menu3D } from "./Menu3D";
 import type { Dish } from "@/data/mockData";
+import Image from "next/image";
 
 interface DishItemProps {
     dish: Dish;
@@ -34,10 +35,22 @@ export function DishItem({ dish, onClick }: DishItemProps) {
                 damping: 20
             }}
         >
-            {/* 3D Model Placeholder */}
-            <div className="w-40 h-40 mb-12">
-                <Menu3D color={dish.imageColor} isFocused={isInView} />
-            </div>
+            {/* Display Image if it exists, otherwise Fallback to 3D Model Placeholder */}
+            {dish.imageUrl ? (
+                <div className="w-64 h-64 mb-12 relative rounded-full overflow-hidden border-4 border-white/10 shadow-2xl">
+                    <Image
+                        src={dish.imageUrl}
+                        alt={dish.name}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    />
+                </div>
+            ) : (
+                <div className="w-40 h-40 mb-12">
+                    <Menu3D color={dish.imageColor} isFocused={isInView} />
+                </div>
+            )}
 
             {/* Text Info */}
             <div className="text-center absolute bottom-[10%] w-full pointer-events-none">

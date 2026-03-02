@@ -6,6 +6,7 @@ import { Plus, Trash2, Edit2, LogOut } from "lucide-react";
 import type { Dish } from "@/data/mockData";
 import { CATEGORIES } from "@/data/mockData";
 import Link from "next/link";
+import Image from "next/image";
 
 import { supabase } from "@/lib/supabase";
 
@@ -25,6 +26,7 @@ export default function AdminPage() {
     // Modal state
     const [isEditing, setIsEditing] = useState(false);
     const [currentDish, setCurrentDish] = useState<Partial<Dish>>({});
+    const [isUploading, setIsUploading] = useState(false);
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -56,6 +58,30 @@ export default function AdminPage() {
         }
     };
 
+    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        try {
+            setIsUploading(true);
+            if (!e.target.files || e.target.files.length === 0) return;
+            const file = e.target.files[0];
+            const fileExt = file.name.split('.').pop();
+            const fileName = `${Math.random()}.${fileExt}`;
+            const filePath = `${fileName}`;
+
+            const { error: uploadError } = await supabase.storage
+                .from('dish-images')
+                .upload(filePath, file);
+
+            if (uploadError) throw uploadError;
+
+            const { data } = supabase.storage.from('dish-images').getPublicUrl(filePath);
+            setCurrentDish(prev => ({ ...prev, imageUrl: data.publicUrl }));
+        } catch (error) {
+            alert('Error uploading image: ' + (error instanceof Error ? error.message : String(error)));
+        } finally {
+            setIsUploading(false);
+        }
+    };
+
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!currentDish.name || !currentDish.price || !currentDish.category) {
@@ -69,7 +95,8 @@ export default function AdminPage() {
             price: currentDish.price,
             description: currentDish.description,
             dietaryTags: currentDish.dietaryTags || [],
-            imageColor: currentDish.imageColor || "#ffffff"
+            imageColor: currentDish.imageColor || "#ffffff",
+            imageUrl: currentDish.imageUrl || null
         };
 
         if (currentDish.id) {
@@ -242,6 +269,24 @@ export default function AdminPage() {
                                 <div className="flex gap-2">
                                     <input type="color" value={currentDish.imageColor || "#ffffff"} onChange={e => setCurrentDish({ ...currentDish, imageColor: e.target.value })} className="w-12 h-11 p-1 rounded-lg bg-black border border-white/20 cursor-pointer" />
                                     <input type="text" value={currentDish.imageColor || "#ffffff"} onChange={e => setCurrentDish({ ...currentDish, imageColor: e.target.value })} className="flex-1 p-2.5 rounded-lg bg-black text-white border border-white/20 uppercase" />
+                                </div>
+                            </div>
+
+                            <div className="col-span-2">
+                                <label className="block text-sm font-medium text-zinc-400 mb-1">Real Dish Photo</label>
+                                <div className="flex gap-4 items-center">
+                                    {currentDish.imageUrl && (
+                                        <div className="w-16 h-16 relative rounded-xl border border-white/20 overflow-hidden shrink-0">
+                                            <Image src={currentDish.imageUrl} alt="Preview" fill className="object-cover" />
+                                        </div>
+                                    )}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleImageUpload}
+                                        disabled={isUploading}
+                                        className="w-full p-2.5 rounded-lg bg-black text-white border border-white/20 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-white file:text-black hover:file:bg-zinc-200"
+                                    />
                                 </div>
                             </div>
                         </div>
